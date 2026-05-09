@@ -11,7 +11,8 @@
     $(document).ready(function() {
         $('#table').DataTable({
             searching: false,
-            order: [[0, 'desc']],
+            // Mengubah default order ke kolom ke-1 (Kode) karena kolom ke-0 (Foto) berisi gambar
+            order: [[1, 'asc']], 
         });
         getData()
     });
@@ -35,26 +36,43 @@
             dataType: 'json',
             tryCount: 0,
             retryLimit: 3,
-            data: 'kode=' + filter_kode + '&nama=' + filter_nama + '&hargamin=' + filter_harga_min + '&hargamax=' + filter_harga_max,
+            data: {
+                kode: filter_kode,
+                nama: filter_nama,
+                hargamin: filter_harga_min,
+                hargamax: filter_harga_max
+            },
             success: function(results) {
                 var data = results.data
 
                 $.each(data, function(index, item) {
-                    array_temp = [];
-                    var harga_jual = item.harga_beli + item.harga_beli * item.laba / 100;
-                    harga_jual = Math.round(harga_jual)
+                    var array_temp = [];
+                    
+                    // Hitung Harga Jual (Harga Beli + Laba%)
+                    var harga_jual = item.harga_beli + (item.harga_beli * item.laba / 100);
+                    harga_jual = Math.round(harga_jual);
+                    
                     var kode = item.kode;
 
-                    var html = `<a href="{{url('master-items/view/')}}/` + kode + `" class="btn btn-primary">View</a>`
+                    // 1. Render Kolom Foto (Sesuai Soal Nomor 1)
+                    var foto_url = item.foto 
+                        ? `{{ asset('uploads') }}/` + item.foto 
+                        : `https://via.placeholder.com/50`;
+                        
+                    var foto_html = `<img src="` + foto_url + `" width="50" height="50" style="object-fit: cover; border-radius: 4px;">`;
 
-                    $.each(item, function(obj_name, obj_value) {
-                        if (obj_name == 'laba') return false;
-                        array_temp.push(obj_value)
-                    })
-                    array_temp.push(harga_jual)
-                    array_temp.push(item.supplier)
-                    array_temp.push(html)
+                    // 2. Render Tombol View
+                    var html_action = `<a href="{{url('master-items/view/')}}/` + kode + `" class="btn btn-primary btn-sm">View</a>`;
 
+                    // 3. Masukkan ke array sesuai urutan Header di table.blade.php
+                    array_temp.push(foto_html);        // Kolom 1: Foto
+                    array_temp.push(item.kode);        // Kolom 2: Kode
+                    array_temp.push(item.nama);        // Kolom 3: Nama
+                    array_temp.push(item.jenis);       // Kolom 4: Jenis
+                    array_temp.push(item.harga_beli);  // Kolom 5: Harga Beli
+                    array_temp.push(harga_jual);       // Kolom 6: Harga Jual
+                    array_temp.push(item.supplier);    // Kolom 7: Supplier
+                    array_temp.push(html_action);      // Kolom 8: Action
 
                     dataTableObj.row.add(array_temp).draw(true);
                 });
